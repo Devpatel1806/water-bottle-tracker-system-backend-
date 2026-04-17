@@ -2,11 +2,16 @@ import { Routes, Route, NavLink } from "react-router-dom";
 import Dashboard from "./pages/Dashboard";
 import MonthlyView from "./pages/MonthlyView";
 import Settings from "./pages/Settings";
+import { MdDashboard,MdCalendarMonth, } from "react-icons/md";
+import { IoMdSettings } from "react-icons/io";
+
+
 
 export default function App() {
   return (
+    
     <div className="app">
-
+ 
       {/* Sidebar */}
       <aside className="sidebar">
         <h1>Office Hydration</h1>
@@ -15,19 +20,22 @@ export default function App() {
         <ul>
           <li>
             <NavLink to="/dashboard" className={({ isActive }) => isActive ? "active" : ""}>
-              Dashboard
+              <MdDashboard style={{fontSize:'20px'}} /> 
+              <span>DASHBOARD</span>
             </NavLink>
           </li>
 
           <li>
             <NavLink to="/monthly" className={({ isActive }) => isActive ? "active" : ""}>
-              Monthly View
+              <MdCalendarMonth style={{fontSize:'20px'}} />
+               <span>MONTHLY VIEW</span>
             </NavLink>
           </li>
 
           <li>
             <NavLink to="/settings" className={({ isActive }) => isActive ? "active" : ""}>
-              Settings
+              <IoMdSettings style={{fontSize:'20px'}} />
+               <span>SETTINGS</span>
             </NavLink>
           </li>
         </ul>

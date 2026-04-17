@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
-import API from "../api.js";
+import API from "../api";
 import MonthSelector from "../components/MonthSelector";
 import { FaDownload } from "react-icons/fa6";
 import { IoPrint } from "react-icons/io5";
 import { GrPrevious, GrNext } from "react-icons/gr";
 
-// Helper to build page numbers with "..." dots
 const getPageNumbers = (currentPage, totalPages) => {
   if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+
   const pages = [];
   if (currentPage <= 4) {
     for (let i = 1; i <= 5; i++) pages.push(i);
@@ -44,11 +44,11 @@ const MonthlyView = () => {
   const fetchData = async () => {
     try {
       const res = await API.get(`/entries/month?month=${month}&year=${year}`);
-      setData(res.data.entries);
-      setSummary(res.data.summary);
+      setData(res.data.entries || []);
+      setSummary(res.data.summary || {});
       setCurrentPage(1);
     } catch (err) {
-      console.log(err);
+      console.log("Fetch Error:", err.message);
     }
   };
 
@@ -56,7 +56,7 @@ const MonthlyView = () => {
     fetchData();
   }, [month, year]);
 
-  // Pagination
+  // pagination
   const totalPages = Math.ceil(data.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentData = data.slice(startIndex, startIndex + itemsPerPage);
@@ -71,35 +71,40 @@ const MonthlyView = () => {
 
   return (
     <div className="main">
-      <div className="monthly-container">
-
-        {/* HEADER */}
         <div className="header">
-          <div>
+          <div className="analysis">
             <h1>{monthName} Analysis</h1>
-            <p>Monthly hydration report</p>
+            <p>Detailed hydration records and consumption patterns for Office A.</p>
           </div>
+
           <div className="header-actions">
             <MonthSelector
               month={month}
               year={year}
-              onChange={(m, y) => { setMonth(m); setYear(y); }}
+              onChange={(m, y) => {
+                setMonth(m);
+                setYear(y);
+              }}
             />
-            <button
+
+            {/*  EXCEL */}
+            {/* <button
               className="btn-blue"
               onClick={() =>
                 window.open(
-                  `http://192.168.1.6:5000/api/export/monthly?month=${month}&year=${year}`
+                  `http://192.168.1.5:5000/api/export/monthly?month=${month}&year=${year}`
                 )
               }
             >
               <FaDownload /> Export Excel
-            </button>
+            </button> */}
+
+            {/*  PDF */}
             <button
               className="btn"
               onClick={() =>
                 window.open(
-                  `http://192.168.1.6:5000/api/pdf/monthly?month=${month}&year=${year}`
+                  `http://192.168.1.5:5000/api/pdf/monthly?month=${month}&year=${year}`
                 )
               }
             >
@@ -108,28 +113,27 @@ const MonthlyView = () => {
           </div>
         </div>
 
-        {/* SUMMARY CARDS */}
-        <div className="cards">
-          <div className="card small-card">
+        {/* SUMMARY */}
+        <div className="summary-card">
+          <div className="summary-cell">
             <p>Total Bottles</p>
-            <h3>{summary.total_bottles}</h3>
+            <h3>{summary.total_bottles || 0}</h3>
           </div>
-          <div className="card small-card">
+
+          <div className="summary-cell">
             <p>Delivery Days</p>
-            <h3>{summary.delivery_days}</h3>
+            <h3>{summary.delivery_days || 0}</h3>
           </div>
-          <div className="card small-card">
+
+          <div className="summary-cell">
             <p>Total Amount</p>
-            <h3>₹{Number(summary.total_amount).toFixed(2)}</h3>
+            <h3>₹{Number(summary.total_amount || 0).toFixed(2)}</h3>
           </div>
         </div>
-
+         
         {/* TABLE */}
         <div className="table-card">
-          <div className="table-header">
-            <h3>Daily Entry List</h3>
-          </div>
-
+          <p className="table-hading">Daily Entry List</p>
           <table>
             <thead>
               <tr>
@@ -139,26 +143,23 @@ const MonthlyView = () => {
                 <th>Total Amount</th>
               </tr>
             </thead>
+
             <tbody>
               {currentData.length === 0 ? (
                 <tr>
-                  <td colSpan="4" style={{ textAlign: "center" }}>
-                    No Data Found
-                  </td>
+                  <td  colSpan="4">No Data Found</td>
                 </tr>
               ) : (
                 currentData.map((item) => (
                   <tr key={item._id}>
-                    <td>
-                      {new Date(item.date).toLocaleDateString("en-US", {
-                        month: "short",
-                        day: "2-digit",
-                        year: "numeric",
-                      })}
-                    </td>
+                    <td>{new Date(item.date).toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric"
+                    })}</td>
                     <td>{item.bottle_count}</td>
                     <td>₹{Number(item.price_per_bottle).toFixed(2)}</td>
-                    <td className="blue-text">₹{Number(item.amount).toFixed(2)}</td>
+                    <td>₹{Number(item.amount).toFixed(2)}</td>
                   </tr>
                 ))
               )}
@@ -167,11 +168,7 @@ const MonthlyView = () => {
 
           {/* PAGINATION */}
           <div className="page-buttons">
-            <div className="all-pages">
-              <p>
-                Showing {start} to {end} of {data.length} entries
-              </p>
-            </div>
+            <p>Showing {start} to {end} of {data.length}</p>
 
             <div className="next-prev">
               <button
@@ -181,12 +178,12 @@ const MonthlyView = () => {
                 <GrPrevious />
               </button>
 
-              {getPageNumbers(currentPage, totalPages).map((page, index) =>
+              {getPageNumbers(currentPage, totalPages).map((page, i) =>
                 page === "..." ? (
-                  <span key={index} className="dots">...</span>
+                  <span key={i}>...</span>
                 ) : (
                   <button
-                    key={index}
+                    key={i}
                     className={currentPage === page ? "active" : ""}
                     onClick={() => setCurrentPage(page)}
                   >
@@ -205,7 +202,6 @@ const MonthlyView = () => {
           </div>
         </div>
 
-      </div>
     </div>
   );
 };
